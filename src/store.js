@@ -4,10 +4,15 @@
 
   function handlesDb() {
     return new Promise((resolve, reject) => {
+      // Si el navegador tiene esta base trabada (perfil dañado, otra pestaña colgada) el pedido no dispara ni
+      // onsuccess ni onerror: sin este límite, todo lo que espera un permiso de archivo —y la nube con él,
+      // porque comparte el mismo árbol— quedaría esperando para siempre.
+      const bail = setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'timeout' })), 3000);
       const req = indexedDB.open('lmd-permisos', 1);
       req.onupgradeneeded = () => req.result.createObjectStore('h', { keyPath: 'key' });
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onblocked = () => { clearTimeout(bail); reject(Object.assign(new Error('blocked'), { code: 'blocked' })); };
+      req.onsuccess = () => { clearTimeout(bail); resolve(req.result); };
+      req.onerror = () => { clearTimeout(bail); reject(req.error); };
     });
   }
   // En la app de escritorio los archivos son del sistema, no del navegador: lo guardado vuelve sin sus métodos y la app los repone.

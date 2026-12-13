@@ -214,10 +214,13 @@
   // store.js devuelve una lista vacía cuando la base del navegador falla. Antes de comparar se confirma que se puede leer.
   const healthy = () => new Promise((resolve) => {
     try {
+      // Sin onsuccess, onerror ni onblocked (base trabada) esto no contestaría nunca.
+      const bail = setTimeout(() => resolve(false), 3000);
       const req = indexedDB.open('lmd-permisos', 1);
       req.onupgradeneeded = () => req.result.createObjectStore('h', { keyPath: 'key' });
-      req.onerror = () => resolve(false); req.onblocked = () => resolve(false);
+      req.onerror = () => { clearTimeout(bail); resolve(false); }; req.onblocked = () => { clearTimeout(bail); resolve(false); };
       req.onsuccess = () => {
+        clearTimeout(bail);
         const db = req.result;
         try { const q = db.transaction('h').objectStore('h').count(); q.onsuccess = () => { db.close(); resolve(true); }; q.onerror = () => { db.close(); resolve(false); }; }
         catch (e) { db.close(); resolve(false); }
