@@ -26,10 +26,10 @@ export const IMG_DIR = 'site/updates';
 export const IMG_MAX_BYTES = 150 * 1024; export const IMG_MAX_WIDTH = 1200;
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 const TEXT = {
-  en: { title: 'What is new in SharpMD, week by week', desc: 'What was added to SharpMD each week, with pictures: the viewer for PDF and books, folders sent to the cloud, folder templates and more.',
+  en: { title: 'What is new in SharpMD: weekly product updates', desc: 'What was added to SharpMD each week, with pictures: the viewer for PDF and books, folders sent to the cloud, folder templates and other changes.',
     locale: 'en_US', open: 'Open the app', home: 'Everything else is on the <a href="./">SharpMD home page</a>.',
     note: 'The same list with pictures is on [sharpmd.app/updates.html](https://sharpmd.app/updates.html). The rest of the guide starts at [[start|Start here]].' },
-  es: { title: 'Novedades de SharpMD, semana por semana', desc: 'Lo que se fue sumando a SharpMD cada semana, con imágenes: el visor de PDF y libros, carpetas enviadas a la nube, plantillas y más.',
+  es: { title: 'Novedades de SharpMD: cambios semana por semana', desc: 'Lo que se fue sumando a SharpMD cada semana, con imágenes: el visor de PDF y libros, carpetas enviadas a la nube, plantillas de carpeta y más cambios.',
     locale: 'es_AR', open: 'Abrir la app', home: 'Todo lo demás está en la <a href="./">portada de SharpMD</a>.',
     note: 'La misma lista con imágenes está en [sharpmd.app/es/updates.html](https://sharpmd.app/es/updates.html). El resto de la guía empieza en [[start|Empezar]].' },
 };

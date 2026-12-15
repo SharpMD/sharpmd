@@ -1,0 +1,21 @@
+name: IndexNow
+
+# GitHub Pages publishes the site from main. Once the Pages deploy finishes,
+# tell IndexNow about every sitemap URL. A failed ping never fails the run.
+on:
+  push:
+    branches: [main]
+    paths: ['**.html', 'sitemap.xml']
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the Pages deploy
+        run: sleep 120
+        continue-on-error: true
+      - name: Ping IndexNow
+        run: node tools/indexnow.mjs
+        continue-on-error: true
