@@ -36,6 +36,31 @@
             </uap:SupportedFileTypes>
           </uap:FileTypeAssociation>
         </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="text">
+            <uap:DisplayName>Text</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="text/plain">.txt</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="json">
+            <uap:DisplayName>JSON</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="application/json">.json</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="yaml">
+            <uap:DisplayName>YAML</uap:DisplayName>
+            <uap:SupportedFileTypes>
+              <uap:FileType ContentType="application/yaml">.yaml</uap:FileType>
+              <uap:FileType ContentType="application/yaml">.yml</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
       </Extensions>
     </Application>
   </Applications>

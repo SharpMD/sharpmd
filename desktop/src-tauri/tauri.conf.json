@@ -41,6 +41,34 @@
         "description": "Markdown document",
         "role": "Editor",
         "mimeType": "text/markdown"
+      },
+      {
+        "ext": [
+          "txt"
+        ],
+        "name": "Text",
+        "description": "Plain text document",
+        "role": "Editor",
+        "mimeType": "text/plain"
+      },
+      {
+        "ext": [
+          "json"
+        ],
+        "name": "JSON",
+        "description": "JSON document",
+        "role": "Editor",
+        "mimeType": "application/json"
+      },
+      {
+        "ext": [
+          "yaml",
+          "yml"
+        ],
+        "name": "YAML",
+        "description": "YAML document",
+        "role": "Editor",
+        "mimeType": "application/yaml"
       }
     ],
     "windows": {
