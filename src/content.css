@@ -1234,7 +1234,7 @@ html:not(.lmd-guest) .lmd-zone-outline.lmd-o-none { flex: 0 0 auto !important; }
 .lmd-xroot .lmd-tree { padding-left: 6px; }
 .lmd-xroot .lmd-empty { padding: 4px 10px 6px; font-size: 12.5px; }
 .lmd-root-hint { display: block; padding: 3px 10px 6px; color: var(--accent); text-align: left; }
-.lmd-node-name { flex: 1; min-width: 0; }
+.lmd-node-name { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .lmd-node-where { flex: none; margin-left: 4px; color: var(--fg-faint); opacity: 0.75; }
 .lmd-node-where svg { width: 13px; height: 13px; margin-top: 3px; }
 .lmd-node.lmd-active .lmd-node-where { color: inherit; }

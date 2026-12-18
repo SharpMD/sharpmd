@@ -4658,7 +4658,9 @@
   function blockSource(elm) {
     const r = rangeOf(elm); if (!r) return null;
     const s = r[0] + fmOffset; const e = r[1] + fmOffset;
-    const md = inlineMd(elm).replace(/\n+$/, '');
+    // Un solo salto de línea al final es el que arrastra el contenteditable por cómo deja el cursor; se descarta.
+    // Si hay más de uno, los de más son renglones en blanco que el usuario dejó a propósito: se respetan.
+    const md = inlineMd(elm).replace(/\n$/, '');
     const first = srcLines[s] || '';
     // El título de una sección desplegable: cambia solo la línea que la abre (fold.js).
     if (elm.classList.contains('lmd-sum-title')) { const out = LMD.fold ? LMD.fold.titleLines(elm, first) : null; return out ? { s, e, lines: out } : null; }
@@ -4669,7 +4671,12 @@
     const prefix = prefixOf(first, !!elm.closest('li.lmd-task-item'));
     const cont = prefix.replace(/[-*+]|\d{1,9}[.)]|\[[ xX]\]/g, (m) => ' '.repeat(m.length));
     const parts = md.split('\n');
-    const out = parts.map((part, i) => (i === 0 ? prefix : cont) + part.trim() + (i < parts.length - 1 ? '\\' : ''));
+    // Un renglón vacío al final del bloque también necesita su barra: una línea realmente en blanco en el fuente
+    // cierra el párrafo al releer el archivo, y el espacio que el usuario dejó a propósito desaparecería.
+    const out = parts.map((part, i) => {
+      const last = i === parts.length - 1;
+      return (i === 0 ? prefix : cont) + part.trim() + (!last || (part === '' && parts.length > 1) ? '\\' : '');
+    });
     // El primer párrafo de un aviso ("> [!NOTE]") no muestra su marca: al guardar lo escrito, la marca se queda.
     // Sin esto, editar el texto de un aviso lo dejaba como una cita común.
     const mark = elm.closest('.lmd-alert') ? /^(?:\s{0,3}>\s?)+\s*(\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\])\s*(.*)$/i.exec(first) : null;
