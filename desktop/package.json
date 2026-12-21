@@ -1,7 +1,7 @@
 {
   "name": "sharpmd-desktop",
   "private": true,
-  "version": "2.92.1",
+  "version": "2.92.2",
   "scripts": {
     "tauri": "tauri",
     "build": "tauri build",

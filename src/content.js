@@ -5253,15 +5253,71 @@
       if (!node) return;
       e.preventDefault();
       const text = (e.clipboardData.getData('text/plain') || '').replace(/\r\n?/g, '\n');
-      // Varios párrafos (separados por un renglón en blanco) se parten en varios bloques, como tipearlos
-      // y apretar Enter entre uno y otro; adentro de una celda de tabla no hay bloques, va todo junto.
-      const paras = node.classList.contains('lmd-cell') ? [text] : text.split(/\n{2,}/);
-      document.execCommand('insertText', false, paras[0].replace(/\n/g, ' '));
-      for (let i = 1; i < paras.length; i++) {
-        LMD.write.enter(node);
-        node = document.activeElement;
-        if (!node || !node.isContentEditable) break;
-        document.execCommand('insertText', false, paras[i].replace(/\n/g, ' '));
+      // Adentro de una celda de tabla no hay bloques, va todo junto en un renglón.
+      if (node.classList.contains('lmd-cell')) { document.execCommand('insertText', false, text.replace(/\n/g, ' ')); return; }
+      // Se arma un bloque por título, por lista corrida (bullets o numeración) y por cita; el resto se junta en
+      // párrafos separados por renglón en blanco, con los saltos de línea de adentro como salto real (no se unen
+      // con un espacio), como pegar en un editor normal.
+      const HEADING = /^(#{1,4})\s+(.*)$/;
+      const TASK = /^[-*+]\s\[([ xX]?)\]\s+(.*)$/;
+      const BULLET = /^[-*+]\s+(.*)$/;
+      const NUMBER = /^\d{1,9}[.)]\s+(.*)$/;
+      const QUOTE = /^>\s?(.*)$/;
+      const segs = [];
+      text.split('\n').forEach((line) => {
+        if (!line.trim()) { segs.push(null); return; }
+        let m;
+        if ((m = HEADING.exec(line))) { segs.push({ kind: 'h' + m[1].length, lines: [m[2]] }); segs.push(null); return; }
+        const cur = segs[segs.length - 1];
+        if ((m = TASK.exec(line))) {
+          const done = /[xX]/.test(m[1]);
+          if (cur && cur.kind === 'task') { cur.lines.push(m[2]); cur.dones.push(done); }
+          else segs.push({ kind: 'task', lines: [m[2]], dones: [done] });
+          return;
+        }
+        if ((m = BULLET.exec(line))) { if (cur && cur.kind === 'ul') cur.lines.push(m[1]); else segs.push({ kind: 'ul', lines: [m[1]] }); return; }
+        if ((m = NUMBER.exec(line))) { if (cur && cur.kind === 'ol') cur.lines.push(m[1]); else segs.push({ kind: 'ol', lines: [m[1]] }); return; }
+        if ((m = QUOTE.exec(line))) { if (cur && cur.kind === 'quote') cur.lines.push(m[1]); else segs.push({ kind: 'quote', lines: [m[1]] }); return; }
+        if (cur && cur.kind === 'p') cur.lines.push(line); else segs.push({ kind: 'p', lines: [line] });
+      });
+      const list = segs.filter(Boolean);
+      if (!list.length) return;
+      const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const insertLines = (lines) => {
+        if (lines.length === 1) document.execCommand('insertText', false, lines[0]);
+        else document.execCommand('insertHTML', false, lines.map(escHtml).join('<br>'));
+      };
+      const setDone = (seg, i) => { if (!node.classList.contains('lmd-draft')) return; if (seg.dones[i]) node.dataset.done = '1'; else delete node.dataset.done; };
+      let first = true;
+      for (const seg of list) {
+        if (!first) {
+          LMD.write.enter(node);
+          node = document.activeElement;
+          if (!node || !node.isContentEditable) return;
+          // Un nuevo segmento es siempre un bloque aparte: si enter() nos dejó en un ítem vacío
+          // continuando la lista anterior, hay que salir de la lista antes de seguir.
+          if (node._li) {
+            LMD.write.enter(node);
+            node = document.activeElement;
+            if (!node || !node.isContentEditable) return;
+          }
+        }
+        first = false;
+        if (seg.kind !== 'p' && node.classList.contains('lmd-draft') && !node._li) LMD.write.kind(node, seg.kind);
+        const isList = seg.kind === 'ul' || seg.kind === 'ol' || seg.kind === 'task';
+        if (isList) {
+          if (seg.kind === 'task') setDone(seg, 0);
+          insertLines([seg.lines[0]]);
+          for (let i = 1; i < seg.lines.length; i++) {
+            LMD.write.enter(node);
+            node = document.activeElement;
+            if (!node || !node.isContentEditable) break;
+            if (seg.kind === 'task') setDone(seg, i);
+            insertLines([seg.lines[i]]);
+          }
+        } else {
+          insertLines(seg.lines);
+        }
       }
     });
     // Las tareas se tildan también leyendo; el cambio queda sin guardar hasta Ctrl+S (o se guarda solo, si está activado).
