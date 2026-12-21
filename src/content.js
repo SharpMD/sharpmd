@@ -5249,9 +5249,20 @@
     document.addEventListener('paste', (e) => {
       if (!editMode || !e.target.closest || e.target.closest('input, textarea')) return;
       if (docKind() === 'md' && LMD.extras.pasteImage(e)) return;
-      if (!e.target.closest('.lmd-editable')) return;
+      let node = e.target.closest('.lmd-editable');
+      if (!node) return;
       e.preventDefault();
-      document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\r?\n/g, ' '));
+      const text = (e.clipboardData.getData('text/plain') || '').replace(/\r\n?/g, '\n');
+      // Varios párrafos (separados por un renglón en blanco) se parten en varios bloques, como tipearlos
+      // y apretar Enter entre uno y otro; adentro de una celda de tabla no hay bloques, va todo junto.
+      const paras = node.classList.contains('lmd-cell') ? [text] : text.split(/\n{2,}/);
+      document.execCommand('insertText', false, paras[0].replace(/\n/g, ' '));
+      for (let i = 1; i < paras.length; i++) {
+        LMD.write.enter(node);
+        node = document.activeElement;
+        if (!node || !node.isContentEditable) break;
+        document.execCommand('insertText', false, paras[i].replace(/\n/g, ' '));
+      }
     });
     // Las tareas se tildan también leyendo; el cambio queda sin guardar hasta Ctrl+S (o se guarda solo, si está activado).
     ui.article.addEventListener('change', (e) => { if ((docKind() === 'md' || inDir()) && e.target.matches && e.target.matches('input.lmd-task')) toggleTask(e.target); });
