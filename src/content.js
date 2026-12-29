@@ -7,6 +7,9 @@
   // y en la página propia de la extensión (app.html), donde el archivo llega por un permiso de carpeta.
   // La página propia también se puede servir desde un sitio, sin la extensión (ver web.js).
   const APP = /\/app\.html$/.test(location.pathname) && (location.protocol === 'chrome-extension:' || window.__MDT_WEB === true); // true y nada más: un elemento de la página con ese id no cuenta
+  // La app de escritorio sirve esta misma página (ver desktop/src-tauri/src/shim.js), que la marca antes de que
+  // corra este script. "En este navegador" no tiene sentido ahí: no hay navegador a la vista.
+  const DESKTOP = !!window.__smdDesktop;
   // La página de pago de sharpmd.app puede volver a la app de la extensión (manifest: web_accessible_resources),
   // pero nadie la puede meter dentro de un marco: ahí no arranca.
   if (APP && window.top !== window.self) return;
@@ -2504,8 +2507,10 @@
     html = DOMPurify.sanitize(html, { ADD_ATTR: ['target', 'data-tex'], FORBID_TAGS: ['style', 'form'] });
     const y = window.scrollY;
     ui.article.innerHTML = html;
-    // Un .txt es texto plano: se muestra tal cual, sin interpretar Markdown ni HTML.
-    if (kind === 'text') ui.article.appendChild(el('div', { class: 'lmd-plain', text: raw.replace(/\r\n?/g, '\n') }));
+    // Un .txt es texto plano: se muestra tal cual, sin interpretar Markdown ni HTML. Vacío, no queda una pantalla
+    // en blanco sin ninguna pista: se avisa y se invita a tocar "Editar" (el lector a veces es un .txt recién
+    // creado por Windows, sin una sola letra adentro).
+    if (kind === 'text') ui.article.appendChild(raw.trim() ? el('div', { class: 'lmd-plain', text: raw.replace(/\r\n?/g, '\n') }) : el('p', { class: 'lmd-empty', text: T('Este archivo está vacío. Tocá "Editar" para escribir.') }));
     if (codeDoc) {
       const ext = (/\.([A-Za-z0-9]+)$/.exec(DOC_NAME) || [0, ''])[1].toLowerCase(); const pre = el('pre');
       // data-cv: el color de este bloque lo pone codeview.js, por líneas y de a poco; paintCode no lo toca.
@@ -3281,6 +3286,11 @@
   let diskTried = false;
   const lastTree = {}; // dónde quedó el árbol de cada carpeta del disco, mientras dure la pestaña
   const openDirs = new Set(); // carpetas desplegadas: siguen así al redibujar
+  // En el navegador vale solo mientras dura la pestaña; en la app de escritorio no hay pestaña, así que ahí se
+  // recuerda entre lanzamientos.
+  const OPENDIRS_MAX = 500;
+  const saveOpenDirs = () => { if (!DESKTOP) return; try { chrome.storage.local.set({ openDirs: Array.from(openDirs).slice(-OPENDIRS_MAX) }); } catch (e) { /* queda para esta sesión */ } };
+  const loadOpenDirs = () => new Promise((resolve) => { if (!DESKTOP) return resolve(null); try { chrome.storage.local.get('openDirs', (r) => resolve(r && r.openDirs)); } catch (e) { resolve(null); } });
   // Cómo quedó la barra: el reparto entre las dos zonas, y qué está plegado.
   let side = { split: 40, outlineShut: false, filesShut: false, shut: {} };
   const saveSide = () => { try { chrome.storage.local.set({ side }); } catch (e) { /* queda para esta sesión */ } };
@@ -3305,7 +3315,7 @@
     paint();
   }
   // Dónde está guardado cada archivo: el ícono chico al lado del nombre.
-  const WHERE = { disk: ['disk', 'En el disco'], local: ['browser', 'En este navegador'], cloud: ['cloud', 'En la nube'], team: ['people', 'En el equipo'] };
+  const WHERE = { disk: ['disk', 'En el disco'], local: ['browser', DESKTOP ? 'En este dispositivo' : 'En este navegador'], cloud: ['cloud', 'En la nube'], team: ['people', 'En el equipo'] };
   // Las notas del equipo viven en la nube, bajo el espacio del equipo: en el explorador son una raíz aparte.
   // El lector de un archivo del disco también muestra la nube (CLOUDY): le habla al servidor por la extensión.
   const CLOUDY = APP || isFile;
@@ -3410,7 +3420,7 @@
     Promise.resolve(p).then((s) => s === 'granted', () => false).then(async (ok) => {
       // Sin nota abierta el pie no está a la vista: lo dice el inicio.
       if (!ok) { const say = T('Sin el permiso no se puede abrir "{a}". Sigue en la lista.', { a: rec.name }); if (noDoc) LMD.home.say(say); else flash(say, 'warn'); return; }
-      if (rec.kind === 'dir') { openDirs.add(VBASE + rec.id + '/'); await loadTree(true); return; }
+      if (rec.kind === 'dir') { openDirs.add(VBASE + rec.id + '/'); saveOpenDirs(); await loadTree(true); return; }
       await loadTree(true);
       go(rec.id + '/' + encodeURIComponent(rec.name));
     });
@@ -3727,9 +3737,9 @@
       if (page && !sec.classList.contains('lmd-shut')) return true;
       const shut = sec.classList.toggle('lmd-shut');
       tog.setAttribute('aria-expanded', String(!shut));
-      // Una carpeta abierta que no es la de la nota a la vista: plegada o no, vale mientras dure la pestaña, y se lista
-      // recién la primera vez que se despliega.
-      if (sec.dataset.lazy) { if (shut) openDirs.delete(sec.dataset.lazy); else { openDirs.add(sec.dataset.lazy); if (url && !list._dir) fillDir(list, url, 0); } return true; }
+      // Una carpeta abierta que no es la de la nota a la vista: plegada o no, vale mientras dure la pestaña (en la
+      // app de escritorio, entre lanzamientos), y se lista recién la primera vez que se despliega.
+      if (sec.dataset.lazy) { if (shut) openDirs.delete(sec.dataset.lazy); else { openDirs.add(sec.dataset.lazy); if (url && !list._dir) fillDir(list, url, 0); } saveOpenDirs(); return true; }
       if (shut) side.shut[sec.dataset.root] = true; else delete side.shut[sec.dataset.root];
       saveSide();
       return true;
@@ -3819,6 +3829,7 @@
           kids.hidden = !kids.hidden;
           item.classList.toggle('lmd-open', !kids.hidden);
           if (kids.hidden) openDirs.delete(row.url); else openDirs.add(row.url);
+          saveOpenDirs();
           if (!kids.hidden && !kids.dataset.loaded) { kids.dataset.loaded = '1'; await fillDir(kids, row.url, depth + 1); }
         };
         item.addEventListener('click', open);
@@ -4818,7 +4829,7 @@
     const state = ui.main.querySelector('.lmd-savestate');
     const local = !!appRoot && appRoot.kind === 'local';
     const cloud = !!appRoot && appRoot.kind === 'cloud';
-    state.textContent = inGuide() ? T('Guía · solo lectura') : held ? T('Guardado en pausa: falta decidir un choque') : cloud ? T(cloudState === 'error' ? 'Sin conexión' : dirty ? 'Guardando…' : 'Guardado en la nube') : local ? T(dirty ? 'Guardando…' : 'Guardado en este navegador')
+    state.textContent = inGuide() ? T('Guía · solo lectura') : held ? T('Guardado en pausa: falta decidir un choque') : cloud ? T(cloudState === 'error' ? 'Sin conexión' : dirty ? 'Guardando…' : 'Guardado en la nube') : local ? T(dirty ? 'Guardando…' : DESKTOP ? 'Guardado en este dispositivo' : 'Guardado en este navegador')
       : (dirty ? T('Cambios sin guardar') : (editMode ? T(settings.autosave ? 'Guardado · autoguardado activo' : 'Todo guardado') : ''));
     const save = ui.main.querySelector('[data-act=save]');
     save.hidden = !local && !editMode && !dirty;
@@ -6218,14 +6229,15 @@
     const ask = LMD.cloud.pubFolder({ by: 't', key }, '').then((r) => (r && r.template && r.template.lang) || '', () => '');
     return Promise.race([ask, new Promise((ok) => setTimeout(() => ok(''), 1500))]);
   };
-  Promise.all([LMD.load(), loadSide(), bootFile(), bootTplLang()]).then(async ([s, saved, other, tplLang]) => {
+  Promise.all([LMD.load(), loadSide(), loadOpenDirs(), bootFile(), bootTplLang()]).then(async ([s, saved, savedDirs, other, tplLang]) => {
     settings = s;
     let missing = '';
     if (other && readable(other.r)) { HERE = other.url; DOC_NAME = unesc(HERE.split('/').pop() || ''); raw = other.r.text; diskText = raw; }
     else if (other) missing = unesc(other.url.split('/').pop() || '');
     if (saved) side = Object.assign(side, saved, { shut: Object.assign({}, saved.shut) });
+    if (savedDirs) savedDirs.forEach((u) => openDirs.add(u));
     LMD.setLang(settings.language === 'es' || settings.language === 'en' ? settings.language : tplLang || settings.language);
-    if (APP) { roots.fs = { id: 'fs', kind: 'fs', name: T('Del disco') }; roots.local = { id: 'local', kind: 'local', name: T('En este navegador') }; roots.cloud = { id: 'cloud', kind: 'cloud', name: T('Nube') }; roots.guide = { id: 'guide', kind: 'guide', name: T('Guía') }; }
+    if (APP) { roots.fs = { id: 'fs', kind: 'fs', name: T('Del disco') }; roots.local = { id: 'local', kind: 'local', name: T(DESKTOP ? 'En este dispositivo' : 'En este navegador') }; roots.cloud = { id: 'cloud', kind: 'cloud', name: T('Nube') }; roots.guide = { id: 'guide', kind: 'guide', name: T('Guía') }; }
     // Sobre un archivo del disco la nube es la única raíz virtual: se lista por la extensión.
     else if (isFile) roots.cloud = { id: 'cloud', kind: 'cloud', name: T('Nube') };
     buildUI();

@@ -713,6 +713,7 @@
       "Guardando…": "Saving…",
       "En este navegador": "In this browser", "en este navegador": "in this browser",
       "Guardado en este navegador": "Saved in this browser",
+      "Guardado en este dispositivo": "Saved on this device",
       "Guardar como archivo en el disco (Ctrl+S)": "Save as a file on disk (Ctrl+S)",
       "Se descargó una copia. La nota sigue guardada en este navegador": "A copy was downloaded. The note stays saved in this browser",
       "Opciones del bloque: mover, duplicar, eliminar": "Block options: move, duplicate, delete", "Eliminar el diagrama": "Delete the diagram",
@@ -2409,6 +2410,7 @@
       "Contenido de la carpeta": "Folder contents",
       "Carpeta protegida. Desbloqueala para ver sus notas.": "Protected folder. Unlock it to see its notes.",
       "Esta carpeta está vacía.": "This folder is empty.",
+      "Este archivo está vacío. Tocá \"Editar\" para escribir.": "This file is empty. Tap \"Edit\" to write.",
       "Crear una nota": "Create a note",
       "La descripción se cambia editando su nota.": "The description is changed by editing its note.",
       "Queda una copia en tu nube. El original no cambia.": "A copy stays in your cloud. The original does not change.",
@@ -2610,7 +2612,7 @@
   }
   const SPONSOR_URL = 'https://ko-fi.com/surlabs';
   // El mismo número que manifest.json: en la web no hay manifiesto del que leerlo. Una prueba falla si no coinciden.
-  const VERSION = '2.92.2';
+  const VERSION = '2.92.3';
 
   root.LMD = { VERSION, PLUGIN_HELP, PLUGIN_SAMPLES, PLUGIN_GROUPS, SPONSOR_URL, CLOUD_URL, WEB_APP_URL, fileUrl, filePath, fileLink, extSettings, openExtSettings, CODE_COLORS, DEFAULTS, PLUGIN_LABELS, ACCENTS, FONTS, merge, load, save, patch, setLang, t, lang, keys, device, mod };
 })(typeof self !== 'undefined' ? self : this);

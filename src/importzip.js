@@ -448,7 +448,7 @@
       const dests = [];
       const diskUrl = core.APP && core.diskDir ? core.diskDir() : '';
       if (diskUrl && window.showDirectoryPicker) dests.push({ id: 'disk', label: T('En la carpeta abierta del disco') });
-      dests.push({ id: 'browser', label: T('En este navegador') });
+      dests.push({ id: 'browser', label: T(window.__smdDesktop ? 'En este dispositivo' : 'En este navegador') });
       if (LMD.send && LMD.send.upload && LMD.send.reach()) dests.push({ id: 'cloud', label: T('En mi nube') });
       let dest = dests[0].id; 
       const fs = q('.lmd-imz-dest');
