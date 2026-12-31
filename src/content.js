@@ -1877,6 +1877,12 @@
       const t = e.target; const typing = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
       // Sobre una plantilla, ponerse a escribir no edita el original: se ofrece ahí mismo llevarse una copia.
       const inNote = !t || t === document.body || t === document.documentElement || (t.nodeType === 1 && ui.article.contains(t));
+      // Ctrl+A fuera de un campo editable (el lector, o un .txt/código en modo lectura): sin esto el navegador
+      // selecciona toda la página (título, barra de estado) porque nada ahí es contenteditable y lo acota solo.
+      if (LMD.mod(e) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a' && !typing && inNote && !noDoc) {
+        const host = rawMode ? (ui.rawPre.hidden ? null : ui.rawPre) : (ui.article.hidden ? null : ui.article);
+        if (host) { e.preventDefault(); const r = document.createRange(); r.selectNodeContents(host); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+      }
       if (!typing && inNote && e.key.length === 1 && e.key !== ' ' && e.key !== '?' && !e.ctrlKey && !e.metaKey && !e.altKey && ui.panel.hidden && !document.querySelector('.lmd-ask, .lmd-menu, .lmd-dgm, .lmd-pres') && useTemplate('edit')) { e.preventDefault(); return; }
       if (!e.altKey && ((e.key === '?' && !e.ctrlKey && !e.metaKey && !typing) || (e.key === '/' && LMD.mod(e))) && !document.querySelector('.lmd-ask, .lmd-dgm, .lmd-pres')) { e.preventDefault(); openKeys(); }
     });
